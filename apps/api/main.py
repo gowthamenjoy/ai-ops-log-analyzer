@@ -3,7 +3,7 @@ from fastapi import Query
 from core.queries import get_recent_events, get_recent_clusters, get_cluster_by_hash
 from core.analytics import count_errors_by_minute, detect_spikes
 from core.rca import rca_for_cluster
-from fastapi.middleware.cors import CORSMiddleware
+
 
 from fastapi import FastAPI
 import os
@@ -32,21 +32,20 @@ def healthz():
 
 from fastapi.middleware.cors import CORSMiddleware
 
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://euphonious-cuchufli-535552.netlify.app",  # your Netlify site
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 @app.get("/healthz")
