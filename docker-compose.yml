@@ -1,0 +1,51 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: aiops_api
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./data:/app/data           # persist sqlite
+      - ./logs:/app/logs           # share logs with tailer/generator
+    restart: unless-stopped
+
+  tailer:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: aiops_tailer
+    command: ["python", "-m", "scripts.run_tailer"]
+    env_file: .env
+    depends_on:
+      - api
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  generator:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: aiops_generator
+    command: ["python", "-m", "scripts.log_generator"]
+    env_file: .env
+    depends_on:
+      - tailer
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: aiops_frontend
+    ports:
+      - "3000:80"        # open http://localhost:3000
+    depends_on:
+      - api
+    restart: unless-stopped

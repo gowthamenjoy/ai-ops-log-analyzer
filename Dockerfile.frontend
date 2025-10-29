@@ -1,0 +1,16 @@
+# build the React app
+FROM node:20-alpine AS build
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# serve with nginx
+FROM nginx:alpine
+COPY --from=build /frontend/dist /usr/share/nginx/html
+# basic hardening + smaller logs
+RUN rm -rf /etc/nginx/conf.d/default.conf
+# minimal nginx config
+RUN printf 'server { listen 80; root /usr/share/nginx/html; index index.html; try_files $uri /index.html; }' > /etc/nginx/conf.d/app.conf
+EXPOSE 80
