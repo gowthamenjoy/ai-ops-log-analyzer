@@ -6,9 +6,17 @@ from core.rca import rca_for_cluster
 
 
 from fastapi import FastAPI
-import os
 from dotenv import load_dotenv
 #import structlog
+from contextlib import asynccontextmanager
+from core.storage import init_db
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()  # create tables every start (needed for :memory:)
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 load_dotenv()  # loads variables from .env (later we’ll add OPENAI_API_KEY, etc.)
 #log = structlog.get_logger()
@@ -99,3 +107,16 @@ def api_rca_cluster(thash: str, window_minutes: int = Query(60, ge=5, le=10080),
     Returns structured JSON: summary, root_cause, diagnostic_steps, remediation_steps, confidence.
     """
     return rca_for_cluster(thash=thash, window_minutes=window_minutes, sample_limit=sample_limit)
+
+
+from fastapi import APIRouter
+from scripts.run_ingestor_test import main as seed_main
+
+seed_router = APIRouter()
+
+@seed_router.post("/admin/seed")
+def seed():
+    seed_main()  # reads logs/sample.log in the container and writes to the DB
+    return {"ok": True}
+
+app.include_router(seed_router)
